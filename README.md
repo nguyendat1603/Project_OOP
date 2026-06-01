@@ -43,7 +43,7 @@ Follow these steps to install and run the project locally.
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/DavidNA-VN/pharmacy.git
+git clone https://github.com/nguyendat1603/Project_OOP
 cd pharmacy
 ```
 
