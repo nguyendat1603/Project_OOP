@@ -79,5 +79,4 @@ Available roles include:
 
 ---
 
-## Author
-Developed by **DavidNA-VN**
+
