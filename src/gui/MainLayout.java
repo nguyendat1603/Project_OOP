@@ -10,6 +10,7 @@ import gui.page.KhachHangPage;
 import gui.page.NhaCungCapPage;
 import gui.page.NhanVienPage;
 import gui.page.PhieuNhapPage;
+import gui.page.ThongKePage;
 import gui.page.ThuocPage;
 import gui.page.TaiKhoanPage;
 import gui.page.VaiTroPage;
@@ -20,6 +21,7 @@ import javax.swing.ButtonModel;
 import javax.swing.JButton;
 import javax.swing.JPanel;
 import javax.swing.event.ChangeEvent;
+import utils.LanguageManager;
 import utils.MessageDialog;
 
 
@@ -33,6 +35,8 @@ public class MainLayout extends javax.swing.JFrame {
     private TaiKhoanPage taiKhoan;
     private VaiTroPage vaiTro;
     private PhieuNhapPage phieuNhap;
+    private ThongKePage thongKe;
+    private JButton btnLanguage;
 
     public TaiKhoan tk;
 
@@ -41,19 +45,24 @@ public class MainLayout extends javax.swing.JFrame {
     Color ACTIVE_BACKGROUND_COLOR = new Color(195, 240, 235);
 
     public MainLayout() {
+        LanguageManager.installGlobalHook();
         initComponents();
         fillInfo();
         sideBarLayout();
+        LanguageManager.apply(this);
     }
 
     public MainLayout(TaiKhoan tk) {
         this.tk = tk;
+        LanguageManager.installGlobalHook();
         initComponents();
         fillInfo();
         sideBarLayout();
+        LanguageManager.apply(this);
     }
 
     public void setPanel(JPanel pn) {
+        LanguageManager.apply(pn);
         mainContent.removeAll();
         mainContent.add(pn).setVisible(true);
         mainContent.repaint();
@@ -71,6 +80,7 @@ public class MainLayout extends javax.swing.JFrame {
         txtFullName.setText(tk.getNhanVien().getHoTen());
         txtRole.setText(tk.getVaiTro().getTen());
         checkRole(tk.getVaiTro().getId());
+        LanguageManager.apply(infoPanel);
     }
 
     private void sideBarLayout() {
@@ -89,6 +99,8 @@ public class MainLayout extends javax.swing.JFrame {
         listItem.add(vaiTroItem);
 
         // Default content
+        thongKe = new ThongKePage();
+        this.setPanel(thongKe);
 
         // Default selected
         listItem.get(0).setSelected(true);
@@ -189,6 +201,22 @@ public class MainLayout extends javax.swing.JFrame {
         itemPanel.setBorder(new javax.swing.border.LineBorder(new java.awt.Color(255, 255, 255), 8, true));
         itemPanel.setPreferredSize(new java.awt.Dimension(250, 550));
 
+        thongKeItem.setFont(new java.awt.Font("Roboto Medium", 0, 14)); // NOI18N
+        thongKeItem.setIcon(new FlatSVGIcon("./icon/statistics.svg"));
+        thongKeItem.setText("Thống kê");
+        thongKeItem.setBorderPainted(false);
+        thongKeItem.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        thongKeItem.setFocusPainted(false);
+        thongKeItem.setFocusable(false);
+        thongKeItem.setHorizontalAlignment(javax.swing.SwingConstants.LEADING);
+        thongKeItem.setIconTextGap(16);
+        thongKeItem.setPreferredSize(new java.awt.Dimension(226, 46));
+        thongKeItem.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                thongKeItemActionPerformed(evt);
+            }
+        });
+        itemPanel.add(thongKeItem);
 
         hoaDonItem.setFont(new java.awt.Font("Roboto Medium", 0, 14)); // NOI18N
         hoaDonItem.setIcon(new FlatSVGIcon("./icon/bill.svg"));
@@ -338,9 +366,16 @@ public class MainLayout extends javax.swing.JFrame {
 
         jPanel5.setBackground(new java.awt.Color(255, 255, 255));
         jPanel5.setBorder(new javax.swing.border.LineBorder(new java.awt.Color(255, 255, 255), 10, true));
-        jPanel5.setPreferredSize(new java.awt.Dimension(246, 80));
-        jPanel5.setLayout(new java.awt.BorderLayout(0, 10));
+        jPanel5.setPreferredSize(new java.awt.Dimension(246, 126));
+        jPanel5.setLayout(new java.awt.BorderLayout(0, 6));
         jPanel5.add(jSeparator1, java.awt.BorderLayout.PAGE_START);
+
+        javax.swing.JPanel bottomBtnPanel = new javax.swing.JPanel(new java.awt.GridLayout(2, 1, 0, 6));
+        bottomBtnPanel.setBackground(new java.awt.Color(255, 255, 255));
+
+        btnLanguage = LanguageManager.createToggleButton(true);
+        btnLanguage.setPreferredSize(new java.awt.Dimension(226, 44));
+        bottomBtnPanel.add(btnLanguage);
 
         btnLogout.setFont(new java.awt.Font("Roboto Medium", 0, 14)); // NOI18N
         btnLogout.setIcon(new FlatSVGIcon("./icon/logout.svg"));
@@ -351,13 +386,15 @@ public class MainLayout extends javax.swing.JFrame {
         btnLogout.setFocusable(false);
         btnLogout.setHorizontalAlignment(javax.swing.SwingConstants.LEADING);
         btnLogout.setIconTextGap(16);
-        btnLogout.setPreferredSize(new java.awt.Dimension(226, 46));
+        btnLogout.setPreferredSize(new java.awt.Dimension(226, 44));
         btnLogout.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnLogoutActionPerformed(evt);
             }
         });
-        jPanel5.add(btnLogout, java.awt.BorderLayout.CENTER);
+        bottomBtnPanel.add(btnLogout);
+
+        jPanel5.add(bottomBtnPanel, java.awt.BorderLayout.CENTER);
 
         sidebarPanel.add(jPanel5, java.awt.BorderLayout.SOUTH);
 
@@ -515,6 +552,13 @@ public class MainLayout extends javax.swing.JFrame {
         resetActive();
         phieuNhapItem.setSelected(true);
     }//GEN-LAST:event_phieuNhapItemActionPerformed
+
+    private void thongKeItemActionPerformed(java.awt.event.ActionEvent evt) {
+        thongKe = new ThongKePage();
+        this.setPanel(thongKe);
+        resetActive();
+        thongKeItem.setSelected(true);
+    }
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

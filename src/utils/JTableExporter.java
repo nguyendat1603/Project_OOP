@@ -22,7 +22,7 @@ public class JTableExporter {
     
     public static void exportJTableToExcel(JTable table) {
         JFileChooser fileChooser = new JFileChooser();
-        fileChooser.setDialogTitle("Chọn đường dẫn lưu file Excel");
+        fileChooser.setDialogTitle(LanguageManager.tr("Chọn đường dẫn lưu file Excel"));
         FileNameExtensionFilter filter = new FileNameExtensionFilter("XLSX files", "xlsx");
         fileChooser.setFileFilter(filter);
         fileChooser.setAcceptAllFileFilterUsed(false);
@@ -39,12 +39,15 @@ public class JTableExporter {
                 Workbook workbook = new XSSFWorkbook();
                 Sheet sheet = workbook.createSheet("Sheet1");
 
-                // Create header row
+                // Create header row (use displayed TableColumn header so it matches active language)
                 CellStyle cellStyle = createStyleForHeader(sheet);
                 Row headerRow = sheet.createRow(0);
                 for (int i = 0; i < model.getColumnCount(); i++) {
                     Cell headerCell = headerRow.createCell(i);
-                    headerCell.setCellValue(model.getColumnName(i));
+                    Object hv = i < table.getColumnModel().getColumnCount()
+                            ? table.getColumnModel().getColumn(i).getHeaderValue()
+                            : model.getColumnName(i);
+                    headerCell.setCellValue(hv != null ? hv.toString() : model.getColumnName(i));
                     headerCell.setCellStyle(cellStyle);
                 }
 
