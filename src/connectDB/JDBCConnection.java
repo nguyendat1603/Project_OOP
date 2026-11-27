@@ -7,10 +7,10 @@ import java.sql.ResultSet;
 import java.sql.Types;
 
 public class JDBCConnection {
-	// PostgreSQL connection details
-	static String url = "jdbc:postgresql://localhost:5432/QLHT";
-	static String user = "postgres";
-	static String password = "datcoi23145";
+	// PostgreSQL connection details (can be overridden via environment variables)
+	public static String url = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/QLHT");
+	public static String user = System.getenv().getOrDefault("DB_USER", "postgres");
+	public static String password = System.getenv().getOrDefault("DB_PASSWORD", "datcoi23145");
 
 	public static PreparedStatement getStmt(String sql, Object... args) throws Exception {
 		Connection con = DriverManager.getConnection(url, user, password);
