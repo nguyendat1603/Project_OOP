@@ -26,7 +26,24 @@ import entities.TaiKhoan;
 import entities.Thuoc;
 import gui.MainLayout;
 import gui.dialog.CreateKhachHangDialog;
+import gui.dialog.SelectKhachHangDialog;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Font;
+import java.awt.Frame;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import javax.swing.BorderFactory;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.DefaultListModel;
+import javax.swing.JList;
+import javax.swing.JPopupMenu;
+import javax.swing.JScrollPane;
+import javax.swing.SwingUtilities;
 import utils.Formatter;
+import utils.LanguageManager;
 import utils.MessageDialog;
 import utils.RandomGenerator;
 import utils.TableSorter;
@@ -44,6 +61,14 @@ public class CreateHoaDonPage extends javax.swing.JPanel {
 
 	private MainLayout main;
 	private TaiKhoan tk;
+	private KhachHang selectedKhachHang;
+
+	private javax.swing.JPanel quickSearchKHPanel;
+	private javax.swing.JLabel lblQuickSearchKH;
+	private javax.swing.JTextField txtQuickSearchKH;
+	private JPopupMenu customerSuggestionPopup;
+	private DefaultListModel<KhachHang> customerSuggestionModel;
+	private JList<KhachHang> customerSuggestionList;
 
 	private DefaultTableModel modal;
 	private DefaultTableModel modalCart;
@@ -149,11 +174,186 @@ public class CreateHoaDonPage extends javax.swing.JPanel {
 	}
 
 	private void billLayout() {
+		btnSearchKH.putClientProperty(FlatClientProperties.STYLE, "arc: 15");
 		btnAddCustomer.putClientProperty(FlatClientProperties.STYLE, "arc: 15");
+		txtHoTenKH.setEditable(false);
+		cboxGioiTinhKH.setEnabled(false);
+		initCustomerAutocomplete();
 		formatNumberFields();
 
 		// Set Random HoaDon ID
 		txtMaHoaDon.setText(RandomGenerator.getRandomId());
+	}
+
+	private void initCustomerAutocomplete() {
+		txtQuickSearchKH.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Tên / SĐT / Mã KH...");
+		txtQuickSearchKH.putClientProperty(FlatClientProperties.TEXT_FIELD_LEADING_ICON, new FlatSVGIcon("./icon/search.svg"));
+		txtQuickSearchKH.putClientProperty(FlatClientProperties.TEXT_FIELD_SHOW_CLEAR_BUTTON, true);
+
+		customerSuggestionModel = new DefaultListModel<>();
+		customerSuggestionList = new JList<>(customerSuggestionModel);
+		customerSuggestionList.setFocusable(false);
+		customerSuggestionList.setFixedCellHeight(34);
+		customerSuggestionList.setSelectionBackground(new Color(195, 240, 235));
+		customerSuggestionList.setSelectionForeground(new Color(20, 20, 20));
+		customerSuggestionList.setCellRenderer(new DefaultListCellRenderer() {
+			@Override
+			public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+					boolean isSelected, boolean cellHasFocus) {
+				JLabel lbl = (JLabel) super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+				lbl.setBorder(BorderFactory.createEmptyBorder(4, 10, 4, 10));
+				lbl.setFont(new Font(LanguageManager.isJapanese() ? Font.SANS_SERIF : "Roboto", Font.PLAIN, 13));
+				if (value instanceof KhachHang kh) {
+					String gt = kh.getGioiTinh();
+					if (LanguageManager.isJapanese()) {
+						if ("Nam".equals(gt)) gt = "男性";
+						else if ("Nữ".equals(gt)) gt = "女性";
+					}
+					lbl.setText(kh.getHoTen() + "  —  " + kh.getSdt() + "  (" + gt + ")");
+				}
+				return lbl;
+			}
+		});
+
+		customerSuggestionList.addMouseMotionListener(new MouseAdapter() {
+			@Override
+			public void mouseMoved(MouseEvent e) {
+				int idx = customerSuggestionList.locationToIndex(e.getPoint());
+				if (idx >= 0) {
+					customerSuggestionList.setSelectedIndex(idx);
+				}
+			}
+		});
+
+		customerSuggestionList.addMouseListener(new MouseAdapter() {
+			@Override
+			public void mousePressed(MouseEvent e) {
+				int idx = customerSuggestionList.locationToIndex(e.getPoint());
+				if (idx >= 0 && idx < customerSuggestionModel.size()) {
+					applySelectedCustomer(customerSuggestionModel.getElementAt(idx));
+				}
+			}
+		});
+
+		JScrollPane popupScroll = new JScrollPane(customerSuggestionList);
+		popupScroll.setBorder(null);
+		popupScroll.setFocusable(false);
+
+		customerSuggestionPopup = new JPopupMenu();
+		customerSuggestionPopup.setFocusable(false);
+		customerSuggestionPopup.setBorder(BorderFactory.createLineBorder(new Color(0, 153, 153), 1));
+		customerSuggestionPopup.add(popupScroll);
+
+		txtQuickSearchKH.addMouseListener(new MouseAdapter() {
+			@Override
+			public void mouseClicked(MouseEvent e) {
+				showCustomerSuggestions(txtQuickSearchKH.getText());
+			}
+		});
+
+		txtQuickSearchKH.addKeyListener(new KeyAdapter() {
+			@Override
+			public void keyPressed(KeyEvent e) {
+				if (customerSuggestionPopup.isVisible() && customerSuggestionModel.size() > 0) {
+					int cur = customerSuggestionList.getSelectedIndex();
+					if (e.getKeyCode() == KeyEvent.VK_DOWN) {
+						int next = Math.min(customerSuggestionModel.size() - 1, cur + 1);
+						customerSuggestionList.setSelectedIndex(next);
+						customerSuggestionList.ensureIndexIsVisible(next);
+						e.consume();
+					} else if (e.getKeyCode() == KeyEvent.VK_UP) {
+						int prev = Math.max(0, cur - 1);
+						customerSuggestionList.setSelectedIndex(prev);
+						customerSuggestionList.ensureIndexIsVisible(prev);
+						e.consume();
+					} else if (e.getKeyCode() == KeyEvent.VK_ENTER) {
+						if (cur >= 0 && cur < customerSuggestionModel.size()) {
+							applySelectedCustomer(customerSuggestionModel.getElementAt(cur));
+							e.consume();
+						}
+					} else if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
+						customerSuggestionPopup.setVisible(false);
+						e.consume();
+					}
+				}
+			}
+
+			@Override
+			public void keyReleased(KeyEvent e) {
+				int code = e.getKeyCode();
+				if (code == KeyEvent.VK_DOWN || code == KeyEvent.VK_UP
+						|| code == KeyEvent.VK_ENTER || code == KeyEvent.VK_ESCAPE) {
+					return;
+				}
+				showCustomerSuggestions(txtQuickSearchKH.getText());
+			}
+		});
+
+		txtSdtKH.addKeyListener(new KeyAdapter() {
+			@Override
+			public void keyReleased(KeyEvent e) {
+				String sdt = txtSdtKH.getText().trim();
+				if (selectedKhachHang != null && !sdt.equals(selectedKhachHang.getSdt())) {
+					selectedKhachHang = null;
+					txtHoTenKH.setText("");
+				}
+				if (sdt.length() == 10 || e.getKeyCode() == KeyEvent.VK_ENTER) {
+					KhachHang kh = new KhachHangController().selectBySdt(sdt);
+					if (kh != null) {
+						applySelectedCustomer(kh);
+					}
+				}
+			}
+		});
+	}
+
+	private void showCustomerSuggestions(String rawQuery) {
+		String query = SelectKhachHangDialog.normalize(rawQuery);
+		List<KhachHang> all = new KhachHangController().getAllList();
+		customerSuggestionModel.clear();
+
+		for (KhachHang kh : all) {
+			if (query.isEmpty()
+					|| SelectKhachHangDialog.normalize(kh.getHoTen()).contains(query)
+					|| SelectKhachHangDialog.normalize(kh.getSdt()).contains(query)
+					|| SelectKhachHangDialog.normalize(kh.getId()).contains(query)) {
+				customerSuggestionModel.addElement(kh);
+			}
+		}
+
+		if (customerSuggestionModel.isEmpty()) {
+			customerSuggestionPopup.setVisible(false);
+			return;
+		}
+
+		customerSuggestionList.setSelectedIndex(0);
+		int visibleRows = Math.min(7, customerSuggestionModel.size());
+		int popupHeight = visibleRows * 34 + 6;
+		int popupWidth = Math.max(300, txtQuickSearchKH.getWidth() + 90);
+		customerSuggestionPopup.setPopupSize(popupWidth, popupHeight);
+		if (!customerSuggestionPopup.isVisible()) {
+			customerSuggestionPopup.show(txtQuickSearchKH, 0, txtQuickSearchKH.getHeight() + 2);
+		} else {
+			customerSuggestionPopup.revalidate();
+			customerSuggestionPopup.repaint();
+		}
+	}
+
+	private void applySelectedCustomer(KhachHang kh) {
+		if (kh == null) {
+			return;
+		}
+		this.selectedKhachHang = kh;
+		txtSdtKH.setText(kh.getSdt());
+		txtHoTenKH.setText(kh.getHoTen());
+		cboxGioiTinhKH.setSelectedItem(kh.getGioiTinh());
+		txtHoTenKH.setEditable(false);
+		txtHoTenKH.setEnabled(false);
+		cboxGioiTinhKH.setEnabled(false);
+		txtQuickSearchKH.setText("");
+		if (customerSuggestionPopup != null) {
+			customerSuggestionPopup.setVisible(false);
+		}
 	}
 
 	private void formatNumberFields() {
@@ -176,7 +376,13 @@ public class CreateHoaDonPage extends javax.swing.JPanel {
 
 		if (Validation.isEmpty(txtSdtKH.getText())) {
 			MessageDialog.warring(this, "Vui lòng chọn khách hàng!");
-			txtSdtKH.requestFocus();
+			txtQuickSearchKH.requestFocus();
+			return false;
+		}
+
+		if (resolveSelectedCustomer() == null) {
+			MessageDialog.warring(this, "Không tìm thấy khách hàng! Vui lòng tìm hoặc thêm khách hàng mới.");
+			txtQuickSearchKH.requestFocus();
 			return false;
 		}
 
@@ -239,11 +445,22 @@ public class CreateHoaDonPage extends javax.swing.JPanel {
 		return true;
 	}
 
+	private KhachHang resolveSelectedCustomer() {
+		String sdt = txtSdtKH.getText().trim();
+		if (selectedKhachHang != null && sdt.equals(selectedKhachHang.getSdt())) {
+			return selectedKhachHang;
+		}
+		if (sdt.isEmpty()) {
+			return null;
+		}
+		return new KhachHangController().selectBySdt(sdt);
+	}
+
 	private HoaDon getInputHoaDon() {
 		String idHD = txtMaHoaDon.getText();
 		Timestamp thoiGian = new Timestamp(System.currentTimeMillis());
 		NhanVien nhanVien = tk.getNhanVien();
-		KhachHang khachHang = new KhachHangController().selectBySdt(txtSdtKH.getText());
+		KhachHang khachHang = resolveSelectedCustomer();
 		double tongTien = Formatter.unformatVND(txtTong.getText());
 
 		return new HoaDon(idHD, thoiGian, nhanVien, khachHang, tongTien);
@@ -649,7 +866,7 @@ public class CreateHoaDonPage extends javax.swing.JPanel {
 
 		billInfoPanel.setBackground(new java.awt.Color(255, 255, 255));
 		billInfoPanel.setBorder(new javax.swing.border.LineBorder(new java.awt.Color(238, 238, 238), 2, true));
-		billInfoPanel.setPreferredSize(new java.awt.Dimension(500, 400));
+		billInfoPanel.setPreferredSize(new java.awt.Dimension(500, 446));
 		billInfoPanel.setLayout(new java.awt.BorderLayout());
 
 		jPanel5.setBackground(new java.awt.Color(0, 153, 153));
@@ -666,10 +883,10 @@ public class CreateHoaDonPage extends javax.swing.JPanel {
 		billInfoPanel.add(jPanel5, java.awt.BorderLayout.NORTH);
 
 		jPanel6.setBackground(new java.awt.Color(255, 255, 255));
-		jPanel6.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 5, 8));
+		jPanel6.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 5, 5));
 
 		jPanel23.setBackground(new java.awt.Color(255, 255, 255));
-		jPanel23.setPreferredSize(new java.awt.Dimension(440, 140));
+		jPanel23.setPreferredSize(new java.awt.Dimension(440, 186));
 		jPanel23.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
 
 		jPanel7.setBackground(new java.awt.Color(255, 255, 255));
@@ -689,18 +906,22 @@ public class CreateHoaDonPage extends javax.swing.JPanel {
 
 		jPanel23.add(jPanel7);
 
-		jPanel25.setBackground(new java.awt.Color(255, 255, 255));
-		jPanel25.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 5, 0));
+		quickSearchKHPanel = new javax.swing.JPanel();
+		quickSearchKHPanel.setBackground(new java.awt.Color(255, 255, 255));
+		quickSearchKHPanel.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 5, 0));
 
-		jLabel8.setFont(new java.awt.Font("Roboto", 0, 14)); // NOI18N
-		jLabel8.setText("Số điện thoại:");
-		jLabel8.setPreferredSize(new java.awt.Dimension(120, 40));
-		jPanel25.add(jLabel8);
+		lblQuickSearchKH = new javax.swing.JLabel();
+		lblQuickSearchKH.setFont(new java.awt.Font("Roboto", 0, 14));
+		lblQuickSearchKH.setText("Tìm khách hàng:");
+		lblQuickSearchKH.setPreferredSize(new java.awt.Dimension(120, 40));
+		quickSearchKHPanel.add(lblQuickSearchKH);
 
-		txtSdtKH.setPreferredSize(new java.awt.Dimension(200, 40));
-		jPanel25.add(txtSdtKH);
+		txtQuickSearchKH = new javax.swing.JTextField();
+		txtQuickSearchKH.setPreferredSize(new java.awt.Dimension(200, 40));
+		quickSearchKHPanel.add(txtQuickSearchKH);
 
-		btnSearchKH.setIcon(new FlatSVGIcon("./icon/search.svg"));
+		btnSearchKH.setIcon(new FlatSVGIcon("./icon/customer.svg"));
+		btnSearchKH.setToolTipText("Mở danh sách khách hàng");
 		btnSearchKH.setBorderPainted(false);
 		btnSearchKH.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 		btnSearchKH.setFocusPainted(false);
@@ -711,9 +932,10 @@ public class CreateHoaDonPage extends javax.swing.JPanel {
 				btnSearchKHActionPerformed(evt);
 			}
 		});
-		jPanel25.add(btnSearchKH);
+		quickSearchKHPanel.add(btnSearchKH);
 
 		btnAddCustomer.setIcon(new FlatSVGIcon("./icon/add-customer.svg"));
+		btnAddCustomer.setToolTipText("Thêm khách hàng mới");
 		btnAddCustomer.setBorderPainted(false);
 		btnAddCustomer.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 		btnAddCustomer.setFocusPainted(false);
@@ -724,7 +946,20 @@ public class CreateHoaDonPage extends javax.swing.JPanel {
 				btnAddCustomerActionPerformed(evt);
 			}
 		});
-		jPanel25.add(btnAddCustomer);
+		quickSearchKHPanel.add(btnAddCustomer);
+
+		jPanel23.add(quickSearchKHPanel);
+
+		jPanel25.setBackground(new java.awt.Color(255, 255, 255));
+		jPanel25.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 5, 0));
+
+		jLabel8.setFont(new java.awt.Font("Roboto", 0, 14)); // NOI18N
+		jLabel8.setText("Số điện thoại:");
+		jLabel8.setPreferredSize(new java.awt.Dimension(120, 40));
+		jPanel25.add(jLabel8);
+
+		txtSdtKH.setPreferredSize(new java.awt.Dimension(200, 40));
+		jPanel25.add(txtSdtKH);
 
 		jPanel23.add(jPanel25);
 
@@ -752,7 +987,7 @@ public class CreateHoaDonPage extends javax.swing.JPanel {
 		jPanel6.add(jSeparator1);
 
 		jPanel26.setBackground(new java.awt.Color(255, 255, 255));
-		jPanel26.setPreferredSize(new java.awt.Dimension(440, 150));
+		jPanel26.setPreferredSize(new java.awt.Dimension(440, 140));
 		jPanel26.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
 
 		jPanel11.setBackground(new java.awt.Color(255, 255, 255));
@@ -871,12 +1106,20 @@ public class CreateHoaDonPage extends javax.swing.JPanel {
 
 	private void tableMouseClicked(java.awt.event.MouseEvent evt) {// GEN-FIRST:event_tableMouseClicked
 		int row = table.getSelectedRow();
-		String idThuoc = modal.getValueAt(row, 1).toString();
+		if (row < 0) {
+			return;
+		}
+		String idThuoc = table.getValueAt(row, 1).toString();
 		Thuoc e = THUOC_CON.selectById(idThuoc);
-		ImageIcon imageIcon = new ImageIcon(new ImageIcon(e.getHinhAnh()).getImage()
-				.getScaledInstance(txtHinhAnh.getWidth(), txtHinhAnh.getHeight(), Image.SCALE_SMOOTH));
-		txtHinhAnh.setIcon(imageIcon);
-		txtHinhAnh.setIcon(imageIcon);
+		if (e.getHinhAnh() != null && e.getHinhAnh().length > 0) {
+			int w = txtHinhAnh.getWidth() > 0 ? txtHinhAnh.getWidth() : 250;
+			int h = txtHinhAnh.getHeight() > 0 ? txtHinhAnh.getHeight() : 180;
+			ImageIcon imageIcon = new ImageIcon(new ImageIcon(e.getHinhAnh()).getImage()
+					.getScaledInstance(w, h, Image.SCALE_SMOOTH));
+			txtHinhAnh.setIcon(imageIcon);
+		} else {
+			txtHinhAnh.setIcon(null);
+		}
 		txtMaThuoc.setText(e.getId());
 		txtTenThuoc.setText(e.getTenThuoc());
 		txtThanhPhan.setText(e.getThanhPhan());
@@ -900,68 +1143,90 @@ public class CreateHoaDonPage extends javax.swing.JPanel {
 	}// GEN-LAST:event_btnAddCartActionPerformed
 
 	private void btnDeleteCartItemActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btnDeleteCartItemActionPerformed
-		if (MessageDialog.confirm(this, "Bạn có chắc muốc xóa khỏi giỏ hàng?", "Xóa thuốc khỏi giỏ hàng")) {
-			if (listCTHD.isEmpty()) {
-				MessageDialog.error(this, "Không có sản phẩm trong giỏ hàng!");
-				return;
-			}
-
-			ChiTietHoaDon cthd = listCTHD.get(tableCart.getSelectedRow());
-			listCTHD.remove(tableCart.getSelectedRow());
+		if (listCTHD.isEmpty()) {
+			MessageDialog.error(this, "Không có sản phẩm trong giỏ hàng!");
+			return;
+		}
+		int selectedRow = tableCart.getSelectedRow();
+		if (selectedRow < 0) {
+			MessageDialog.warring(this, "Vui lòng chọn thuốc trong giỏ hàng cần xóa!");
+			return;
+		}
+		if (MessageDialog.confirm(this, "Bạn có chắc muốn xóa khỏi giỏ hàng?", "Xóa thuốc khỏi giỏ hàng")) {
+			ChiTietHoaDon cthd = listCTHD.get(selectedRow);
+			listCTHD.remove(selectedRow);
 			loadTableCTHD(listCTHD);
 
 			// Update số lượng tồn
-			Thuoc thuocCTHD = cthd.getThuoc();
-			Thuoc thuoc = listThuoc.get(listThuoc.indexOf(thuocCTHD));
-			int updatedSoLuongTon = thuoc.getSoLuongTon() + cthd.getSoLuong();
-			THUOC_CON.updateSoLuongTon(thuoc, updatedSoLuongTon);
+			Thuoc thuoc = THUOC_CON.selectById(cthd.getThuoc().getId());
+			if (thuoc != null) {
+				int updatedSoLuongTon = thuoc.getSoLuongTon() + cthd.getSoLuong();
+				THUOC_CON.updateSoLuongTon(thuoc, updatedSoLuongTon);
+			}
 			loadTable(THUOC_CON.getAllList());
 		}
 	}// GEN-LAST:event_btnDeleteCartItemActionPerformed
 
 	private void btnSearchKHActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btnSearchKHActionPerformed
-		KhachHang kh = new KhachHangController().selectBySdt(txtSdtKH.getText());
-
-		if (kh == null) {
-			MessageDialog.error(this, "Không tìm thấy khách hàng!");
-			txtHoTenKH.setText("");
-			cboxGioiTinhKH.setSelectedIndex(0);
-			txtHoTenKH.setEnabled(true);
-			cboxGioiTinhKH.setEnabled(true);
-		} else {
-			txtHoTenKH.setText(kh.getHoTen());
-			cboxGioiTinhKH.setSelectedItem(kh.getGioiTinh());
-			txtHoTenKH.setEnabled(false);
-			cboxGioiTinhKH.setEnabled(false);
+		if (customerSuggestionPopup != null) {
+			customerSuggestionPopup.setVisible(false);
+		}
+		String initialQuery = txtQuickSearchKH.getText().trim();
+		if (initialQuery.isEmpty() && selectedKhachHang == null) {
+			initialQuery = txtSdtKH.getText().trim();
+		}
+		Frame owner = (Frame) SwingUtilities.getWindowAncestor(this);
+		SelectKhachHangDialog dialog = new SelectKhachHangDialog(owner, true, initialQuery);
+		dialog.setVisible(true);
+		if (dialog.getSelectedCustomer() != null) {
+			applySelectedCustomer(dialog.getSelectedCustomer());
 		}
 	}// GEN-LAST:event_btnSearchKHActionPerformed
 
 	private void btnAddCustomerActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btnAddCustomerActionPerformed
-		CreateKhachHangDialog dialog = new CreateKhachHangDialog(null, true, new KhachHangPage());
+		if (customerSuggestionPopup != null) {
+			customerSuggestionPopup.setVisible(false);
+		}
+		List<String> existingIds = new ArrayList<>();
+		for (KhachHang kh : new KhachHangController().getAllList()) {
+			existingIds.add(kh.getId());
+		}
+		Frame owner = (Frame) SwingUtilities.getWindowAncestor(this);
+		CreateKhachHangDialog dialog = new CreateKhachHangDialog(owner, true, new KhachHangPage());
 		dialog.setVisible(true);
+
+		for (KhachHang kh : new KhachHangController().getAllList()) {
+			if (!existingIds.contains(kh.getId())) {
+				applySelectedCustomer(kh);
+				break;
+			}
+		}
 	}// GEN-LAST:event_btnAddCustomerActionPerformed
 
 	private void txtTienKhachDuaKeyReleased(java.awt.event.KeyEvent evt) {// GEN-FIRST:event_txtTienKhachDuaKeyReleased
-		if (isValidHoaDon()) {
-			Double tong = Formatter.unformatVND(txtTong.getText());
-			Double tienKhachDua = Double.valueOf(txtTienKhachDua.getText());
-			Double tienThua = tienKhachDua - tong;
-
-			if (tienThua <= 0) {
-				tienThua = 0.0;
+		try {
+			String raw = txtTienKhachDua.getText().trim();
+			if (raw.isEmpty()) {
+				txtTienThua.setText(Formatter.FormatVND(0));
+				return;
 			}
-
+			double tong = Formatter.unformatVND(txtTong.getText());
+			double tienKhachDua = Double.parseDouble(raw);
+			double tienThua = Math.max(0.0, tienKhachDua - tong);
 			txtTienThua.setText(Formatter.FormatVND(tienThua));
+		} catch (NumberFormatException e) {
+			txtTienThua.setText("");
 		}
 	}// GEN-LAST:event_txtTienKhachDuaKeyReleased
 
 	private void btnHuyActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btnHuyActionPerformed
 		if (MessageDialog.confirm(this, "Xác nhận hủy hóa đơn?", "Hủy hóa đơn")) {
 			for (ChiTietHoaDon cthd : listCTHD) {
-				Thuoc thuocCTHD = cthd.getThuoc();
-				Thuoc thuoc = listThuoc.get(listThuoc.indexOf(thuocCTHD));
-				int updatedSoLuongTon = thuoc.getSoLuongTon() + cthd.getSoLuong();
-				THUOC_CON.updateSoLuongTon(thuoc, updatedSoLuongTon);
+				Thuoc thuoc = THUOC_CON.selectById(cthd.getThuoc().getId());
+				if (thuoc != null) {
+					int updatedSoLuongTon = thuoc.getSoLuongTon() + cthd.getSoLuong();
+					THUOC_CON.updateSoLuongTon(thuoc, updatedSoLuongTon);
+				}
 			}
 
 			main.setPanel(new HoaDonPage(main));
@@ -969,16 +1234,16 @@ public class CreateHoaDonPage extends javax.swing.JPanel {
 	}// GEN-LAST:event_btnHuyActionPerformed
 
 	private boolean isValidPayment() {
-		if (isValidHoaDon()) {
-			double tongTien = Formatter.unformatVND(txtTong.getText());
-			double tienKhachDua = Double.parseDouble(txtTienKhachDua.getText());
-			if (tienKhachDua < tongTien) {
-				MessageDialog.warring(this, "Không đủ tiền thanh toán!");
-				txtTienKhachDua.requestFocus();
-				return false;
-			}
+		if (!isValidHoaDon()) {
+			return false;
 		}
-
+		double tongTien = Formatter.unformatVND(txtTong.getText());
+		double tienKhachDua = Double.parseDouble(txtTienKhachDua.getText().trim());
+		if (tienKhachDua < tongTien) {
+			MessageDialog.warring(this, "Không đủ tiền thanh toán!");
+			txtTienKhachDua.requestFocus();
+			return false;
+		}
 		return true;
 	}
 
