@@ -5,22 +5,34 @@ import com.formdev.flatlaf.FlatIntelliJLaf;
 import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
 import com.formdev.flatlaf.fonts.roboto.FlatRobotoFont;
+import connectDB.DatabaseInitializer;
 import controller.TaiKhoanController;
 import entities.TaiKhoan;
 import java.awt.event.KeyEvent;
 import utils.BCrypt;
+import utils.LanguageManager;
 import utils.MessageDialog;
 import utils.Validation;
 
 public class Login extends javax.swing.JFrame {
 
+    private javax.swing.JButton btnLanguage;
+
     public Login() {
+        LanguageManager.installGlobalHook();
         initComponents();
         loginLayout();
+        LanguageManager.apply(this);
     }
 
     public static void main(String args[]) {
+        try {
+            DatabaseInitializer.ensureDatabaseAndSeed();
+        } catch (Exception ex) {
+            System.err.println("Warning: Could not auto-initialize database: " + ex.getMessage());
+        }
         initFlatlaf();
+        LanguageManager.installGlobalHook();
         java.awt.EventQueue.invokeLater(() -> {
             Login login = new Login();
             login.setVisible(true);
@@ -114,7 +126,15 @@ public class Login extends javax.swing.JFrame {
 
         jPanel4.setBackground(new java.awt.Color(255, 255, 255));
         jPanel4.setPreferredSize(new java.awt.Dimension(360, 600));
-        jPanel4.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 0, 16));
+        jPanel4.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 0, 12));
+
+        javax.swing.JPanel langHeader = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 0, 4));
+        langHeader.setBackground(new java.awt.Color(255, 255, 255));
+        langHeader.setPreferredSize(new java.awt.Dimension(360, 38));
+        btnLanguage = LanguageManager.createToggleButton(false);
+        btnLanguage.setPreferredSize(new java.awt.Dimension(155, 32));
+        langHeader.add(btnLanguage);
+        jPanel4.add(langHeader);
 
         logo.setFont(new java.awt.Font("Segoe Print", 1, 32)); // NOI18N
         logo.setForeground(new java.awt.Color(0, 183, 183));
