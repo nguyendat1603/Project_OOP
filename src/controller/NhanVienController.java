@@ -95,7 +95,7 @@ public class NhanVienController extends InterfaceController<NhanVien, String> {
 		}
 		case "Số điện thoại" -> {
 			for (NhanVien e : this.getAllList()) {
-				if (e.getGioiTinh().toLowerCase().contains(text)) {
+				if (e.getSdt().toLowerCase().contains(text)) {
 					result.add(e);
 				}
 			}

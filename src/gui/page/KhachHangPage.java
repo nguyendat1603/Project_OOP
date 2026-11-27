@@ -49,7 +49,7 @@ public class KhachHangPage extends javax.swing.JPanel {
 		txtSearch.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Tìm kiếm...");
 		txtSearch.putClientProperty(FlatClientProperties.TEXT_FIELD_LEADING_ICON, new FlatSVGIcon("./icon/search.svg"));
 
-		String[] searchType = { "Tất cả", "Mã", "Tên", "Số điện thoại", "Năm sinh" };
+		String[] searchType = { "Tất cả", "Mã", "Tên", "Số điện thoại" };
 		DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>(searchType);
 		cboxSearch.setModel(model);
 	}
