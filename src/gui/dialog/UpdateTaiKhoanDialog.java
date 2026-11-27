@@ -39,8 +39,9 @@ public class UpdateTaiKhoanDialog extends javax.swing.JDialog {
 			cboxNhanVien.addItem(nv.getHoTen());
 		}
 
+		boolean isEditingAdmin = tk != null && tk.getVaiTro() != null && "admin".equals(tk.getVaiTro().getId());
 		for (VaiTro vt : listVT) {
-			if (!vt.getId().equals("admin")) {
+			if (isEditingAdmin || !vt.getId().equals("admin")) {
 				cboxVaiTro.addItem(vt.getTen());
 			}
 		}
@@ -68,8 +69,17 @@ public class UpdateTaiKhoanDialog extends javax.swing.JDialog {
 		String password = tk.getPassword();
 		String idNV = tk.getNhanVien().getId();
 		NhanVien nhanVien = new NhanVienController().selectById(idNV);
-		String idVT = listVT.get(cboxVaiTro.getSelectedIndex() + 1).getId();
-		VaiTro vaiTro = new VaiTroController().selectById(idVT);
+		String selectedTenVT = cboxVaiTro.getSelectedItem() != null ? cboxVaiTro.getSelectedItem().toString() : "";
+		VaiTro vaiTro = null;
+		for (VaiTro vt : listVT) {
+			if (vt.getTen().equals(selectedTenVT)) {
+				vaiTro = vt;
+				break;
+			}
+		}
+		if (vaiTro == null) {
+			vaiTro = tk.getVaiTro();
+		}
 
 		return new TaiKhoan(id, username, password, nhanVien, vaiTro);
 	}

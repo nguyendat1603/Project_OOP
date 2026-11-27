@@ -95,7 +95,7 @@ public class UpdateNhaCungCapDialog extends javax.swing.JDialog {
 		jLabel8.setFont(new java.awt.Font("Roboto Medium", 0, 18)); // NOI18N
 		jLabel8.setForeground(new java.awt.Color(255, 255, 255));
 		jLabel8.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-		jLabel8.setText("CẬP NHẬP NHÂN VIÊN");
+		jLabel8.setText("CẬP NHẬP NHÀ CUNG CẤP");
 		jPanel15.add(jLabel8, java.awt.BorderLayout.CENTER);
 
 		getContentPane().add(jPanel15, java.awt.BorderLayout.NORTH);
