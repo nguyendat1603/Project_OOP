@@ -73,7 +73,7 @@ public class ThuocTinhXuatXuDialog extends javax.swing.JDialog {
 
 	private boolean isValidateFields() {
 		if (txtTenDVT.getText().trim().equals("")) {
-			MessageDialog.warring(this, "Tên đơn vị tính không được rỗng!");
+			MessageDialog.warring(this, "Tên xuất xứ không được rỗng!");
 			txtTenDVT.requestFocus();
 			return false;
 		}

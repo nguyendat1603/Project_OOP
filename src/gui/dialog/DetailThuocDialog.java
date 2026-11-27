@@ -31,8 +31,8 @@ public class DetailThuocDialog extends javax.swing.JDialog {
         super(parent, modal);
         initComponents();
         this.thuoc = thuoc;
-        fillInput();
         fillCombobox();
+        fillInput();
     }
 
     private void fillCombobox() {
@@ -55,9 +55,13 @@ public class DetailThuocDialog extends javax.swing.JDialog {
     private void fillInput() {
         txtTenThuoc.setText(thuoc.getTenThuoc());
         thuocImage = thuoc.getHinhAnh();
-        ImageIcon imageIcon = new ImageIcon(
-                new ImageIcon(thuocImage).getImage().getScaledInstance(txtHinhAnh.getWidth(), txtHinhAnh.getHeight(), Image.SCALE_SMOOTH));
-        txtHinhAnh.setIcon(imageIcon);
+        if (thuocImage != null && thuocImage.length > 0) {
+            int w = txtHinhAnh.getWidth() > 0 ? txtHinhAnh.getWidth() : 250;
+            int h = txtHinhAnh.getHeight() > 0 ? txtHinhAnh.getHeight() : 250;
+            ImageIcon imageIcon = new ImageIcon(
+                    new ImageIcon(thuocImage).getImage().getScaledInstance(w, h, Image.SCALE_SMOOTH));
+            txtHinhAnh.setIcon(imageIcon);
+        }
         txtThanhPhan.setText(thuoc.getThanhPhan());
         cboxDanhMuc.setSelectedItem(thuoc.getDanhMuc().getTen());
         cboxDonViTinh.setSelectedItem(thuoc.getDonViTinh().getTen());
