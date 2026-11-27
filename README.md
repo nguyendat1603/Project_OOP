@@ -49,21 +49,25 @@ cd pharmacy
 
 ### 2. Setup Database (PostgreSQL)
 ```sql
-CREATE DATABASE oop_database;
-\i path/to/oop_database.sql
+CREATE DATABASE "QLHT" ENCODING 'UTF8';
 ```
+> **Note**: When starting the application via `run.bat` or `gui.Login`, `DatabaseInitializer` automatically creates the `QLHT` database, initializes all tables from `database/oop database.sql`, and loads sample medicine images from `images/`.
 
 ### 3. Setup Project in Eclipse
 ```text
-1. Open Eclipse → File → Import → Existing Project into Workspace
-2. Configure DB connection (host, port, dbname, username, password)
-3. Add postgresql.jar to Build Path
+1. Open Eclipse → File → Import → Existing Projects into Workspace
+2. Check DB connection in src/connectDB/JDBCConnection.java (default: localhost:5432/QLHT, postgres / datcoi23145)
+3. Run src/gui/Login.java as Java Application
 ```
 
-### 4. Run Application
-```bash
-java Login.java
+### 4. Run Application (Quick Start)
+```bat
+.\run.bat
 ```
+
+Default login account:
+- **Username**: `admin`
+- **Password**: `123123`
 
 Available roles include:
 - Admin  
