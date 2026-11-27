@@ -341,10 +341,17 @@ public class DetailHoaDonDialog extends javax.swing.JDialog {
 
 	private void tableMouseClicked(java.awt.event.MouseEvent evt) {// GEN-FIRST:event_tableMouseClicked
 		int row = table.getSelectedRow();
+		if (row < 0 || row >= listCTHD.size()) {
+			return;
+		}
 		byte[] thuocImage = listCTHD.get(row).getThuoc().getHinhAnh();
-		ImageIcon imageIcon = new ImageIcon(new ImageIcon(thuocImage).getImage()
-				.getScaledInstance(txtHinhAnh.getWidth(), txtHinhAnh.getHeight(), Image.SCALE_SMOOTH));
-		txtHinhAnh.setIcon(imageIcon);
+		if (thuocImage != null && thuocImage.length > 0) {
+			int w = txtHinhAnh.getWidth() > 0 ? txtHinhAnh.getWidth() : 250;
+			int h = txtHinhAnh.getHeight() > 0 ? txtHinhAnh.getHeight() : 250;
+			ImageIcon imageIcon = new ImageIcon(new ImageIcon(thuocImage).getImage()
+					.getScaledInstance(w, h, Image.SCALE_SMOOTH));
+			txtHinhAnh.setIcon(imageIcon);
+		}
 	}// GEN-LAST:event_tableMouseClicked
 
 	private void btnPrintActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btnPrintActionPerformed

@@ -115,7 +115,7 @@ public class DetailPhieuNhapDialog extends javax.swing.JDialog {
 		jLabel8.setFont(new java.awt.Font("Roboto Medium", 0, 18)); // NOI18N
 		jLabel8.setForeground(new java.awt.Color(255, 255, 255));
 		jLabel8.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-		jLabel8.setText("CHI TIẾT HÓA ĐƠN");
+		jLabel8.setText("CHI TIẾT PHIẾU NHẬP");
 		jLabel8.setPreferredSize(new java.awt.Dimension(149, 40));
 		jPanel15.add(jLabel8, java.awt.BorderLayout.CENTER);
 
@@ -133,7 +133,7 @@ public class DetailPhieuNhapDialog extends javax.swing.JDialog {
 		jPanel7.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 5, 0));
 
 		jLabel4.setFont(new java.awt.Font("Roboto", 0, 14)); // NOI18N
-		jLabel4.setText("Mã hóa đơn ");
+		jLabel4.setText("Mã phiếu nhập");
 		jLabel4.setPreferredSize(new java.awt.Dimension(120, 40));
 		jPanel7.add(jLabel4);
 
@@ -151,7 +151,7 @@ public class DetailPhieuNhapDialog extends javax.swing.JDialog {
 		jPanel9.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 5, 0));
 
 		jLabel5.setFont(new java.awt.Font("Roboto", 0, 14)); // NOI18N
-		jLabel5.setText("Tên khách hàng");
+		jLabel5.setText("Tên nhà cung cấp");
 		jLabel5.setPreferredSize(new java.awt.Dimension(120, 40));
 		jPanel9.add(jLabel5);
 
@@ -313,7 +313,7 @@ public class DetailPhieuNhapDialog extends javax.swing.JDialog {
 		btnPrint.setBackground(new java.awt.Color(0, 153, 153));
 		btnPrint.setFont(new java.awt.Font("Roboto Mono Medium", 0, 16)); // NOI18N
 		btnPrint.setForeground(new java.awt.Color(255, 255, 255));
-		btnPrint.setText("In hóa đơn");
+		btnPrint.setText("In phiếu nhập");
 		btnPrint.setBorderPainted(false);
 		btnPrint.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 		btnPrint.setFocusPainted(false);
@@ -338,10 +338,17 @@ public class DetailPhieuNhapDialog extends javax.swing.JDialog {
 
 	private void tableMouseClicked(java.awt.event.MouseEvent evt) {// GEN-FIRST:event_tableMouseClicked
 		int row = table.getSelectedRow();
+		if (row < 0 || row >= listCTPN.size()) {
+			return;
+		}
 		byte[] thuocImage = listCTPN.get(row).getThuoc().getHinhAnh();
-		ImageIcon imageIcon = new ImageIcon(new ImageIcon(thuocImage).getImage()
-				.getScaledInstance(txtHinhAnh.getWidth(), txtHinhAnh.getHeight(), Image.SCALE_SMOOTH));
-		txtHinhAnh.setIcon(imageIcon);
+		if (thuocImage != null && thuocImage.length > 0) {
+			int w = txtHinhAnh.getWidth() > 0 ? txtHinhAnh.getWidth() : 250;
+			int h = txtHinhAnh.getHeight() > 0 ? txtHinhAnh.getHeight() : 250;
+			ImageIcon imageIcon = new ImageIcon(new ImageIcon(thuocImage).getImage()
+					.getScaledInstance(w, h, Image.SCALE_SMOOTH));
+			txtHinhAnh.setIcon(imageIcon);
+		}
 	}// GEN-LAST:event_tableMouseClicked
 
 	private void btnPrintActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btnPrintActionPerformed

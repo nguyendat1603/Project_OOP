@@ -824,16 +824,24 @@ public class CreatePhieuNhapPage extends javax.swing.JPanel {
 
 	private void tableMouseClicked(java.awt.event.MouseEvent evt) {// GEN-FIRST:event_tableMouseClicked
 		int row = table.getSelectedRow();
-		String idThuoc = modal.getValueAt(row, 1).toString();
+		if (row < 0) {
+			return;
+		}
+		String idThuoc = table.getValueAt(row, 1).toString();
 		Thuoc e = THUOC_CON.selectById(idThuoc);
-		ImageIcon imageIcon = new ImageIcon(new ImageIcon(e.getHinhAnh()).getImage()
-				.getScaledInstance(txtHinhAnh.getWidth(), txtHinhAnh.getHeight(), Image.SCALE_SMOOTH));
-		txtHinhAnh.setIcon(imageIcon);
-		txtHinhAnh.setIcon(imageIcon);
+		if (e.getHinhAnh() != null && e.getHinhAnh().length > 0) {
+			int w = txtHinhAnh.getWidth() > 0 ? txtHinhAnh.getWidth() : 250;
+			int h = txtHinhAnh.getHeight() > 0 ? txtHinhAnh.getHeight() : 180;
+			ImageIcon imageIcon = new ImageIcon(new ImageIcon(e.getHinhAnh()).getImage()
+					.getScaledInstance(w, h, Image.SCALE_SMOOTH));
+			txtHinhAnh.setIcon(imageIcon);
+		} else {
+			txtHinhAnh.setIcon(null);
+		}
 		txtMaThuoc.setText(e.getId());
 		txtTenThuoc.setText(e.getTenThuoc());
 		txtThanhPhan.setText(e.getThanhPhan());
-		txtDonGia.setText(Formatter.FormatVND(e.getDonGia()));
+		txtDonGia.setText(Formatter.FormatVND(e.getGiaNhap()));
 	}// GEN-LAST:event_tableMouseClicked
 
 	private void btnAddCartActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btnAddCartActionPerformed
@@ -847,32 +855,42 @@ public class CreatePhieuNhapPage extends javax.swing.JPanel {
 	}// GEN-LAST:event_btnAddCartActionPerformed
 
 	private void btnDeleteCartItemActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btnDeleteCartItemActionPerformed
-		if (MessageDialog.confirm(this, "Bạn có chắc muốc xóa khỏi giỏ hàng?", "Xóa thuốc khỏi giỏ hàng")) {
-			listCTPN.remove(tableCart.getSelectedRow());
+		if (listCTPN.isEmpty()) {
+			MessageDialog.error(this, "Không có sản phẩm trong giỏ hàng!");
+			return;
+		}
+		int selectedRow = tableCart.getSelectedRow();
+		if (selectedRow < 0) {
+			MessageDialog.warring(this, "Vui lòng chọn thuốc trong giỏ hàng cần xóa!");
+			return;
+		}
+		if (MessageDialog.confirm(this, "Bạn có chắc muốn xóa khỏi giỏ hàng?", "Xóa thuốc khỏi giỏ hàng")) {
+			listCTPN.remove(selectedRow);
 			loadTableCTHD(listCTPN);
 		}
 	}// GEN-LAST:event_btnDeleteCartItemActionPerformed
 
 	private void btnThanhToanActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btnThanhToanActionPerformed
-		if (MessageDialog.confirm(this, "Xác nhận thanh toán và in hóa đơn?", "Lập hóa đơn")) {
-			if (isValidHoaDonFields()) {
+		if (isValidHoaDonFields()) {
+			if (MessageDialog.confirm(this, "Xác nhận thanh toán và lập phiếu nhập?", "Lập phiếu nhập")) {
 				// Update số lượng tồn
 				for (ChiTietPhieuNhap cthd : listCTPN) {
-					Thuoc thuocCTHD = cthd.getThuoc();
-					Thuoc thuoc = listThuoc.get(listThuoc.indexOf(thuocCTHD));
-					int updatedSoLuongTon = thuoc.getSoLuongTon() + cthd.getSoLuong();
-					THUOC_CON.updateSoLuongTon(thuoc, updatedSoLuongTon);
+					Thuoc thuoc = THUOC_CON.selectById(cthd.getThuoc().getId());
+					if (thuoc != null) {
+						int updatedSoLuongTon = thuoc.getSoLuongTon() + cthd.getSoLuong();
+						THUOC_CON.updateSoLuongTon(thuoc, updatedSoLuongTon);
+					}
 				}
 
-				// Tạo hóa đơn
+				// Tạo phiếu nhập
 				PhieuNhap pn = getInputHoaDon();
 				PN_CON.create(pn);
 				CTPN_CON.create(listCTPN);
-				MessageDialog.info(this, "Lập hóa đơn thành công!");
+				MessageDialog.info(this, "Lập phiếu nhập thành công!");
 				main.setPanel(new PhieuNhapPage(main));
 
-				// In hóa đơn
-				if (MessageDialog.confirm(this, "Bạn có muốn in hóa đơn không?", "In hóa đơn")) {
+				// In phiếu nhập
+				if (MessageDialog.confirm(this, "Bạn có muốn in phiếu nhập không?", "In phiếu nhập")) {
 					new WritePDF().printPhieuNhap(pn, listCTPN);
 				}
 			}
